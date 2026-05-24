@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Actions — Meeting Notes → Action Items</title>
+<meta name="description" content="Paste transkrip, dapat action items yang clean. Powered by Xiaomi MiMo.">
+<style>
+:root {
+  --bg: #0a0a14;
+  --surface: #14141f;
+  --surface-2: #1c1c2a;
+  --border: #2a2a3a;
+  --text: #f5f5f7;
+  --text-dim: #a8a8b8;
+  --accent: #6366f1;
+  --accent-2: #8b5cf6;
+  --success: #22c55e;
+  --warning: #facc15;
+  --danger: #ef4444;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  background-image: radial-gradient(circle at 0% 0%, rgba(99,102,241,0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 100% 100%, rgba(139,92,246,0.08) 0%, transparent 50%);
+}
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,10,20,0.8);
+  backdrop-filter: blur(12px);
+  position: sticky; top: 0; z-index: 50;
+}
+.brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; font-size: 1.25rem; }
+.brand-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem;
+}
+.btn {
+  padding: 0.6rem 1.2rem; border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  cursor: pointer; font-weight: 500;
+  transition: all 0.15s;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--accent); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border: none; color: white; font-weight: 700;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(99,102,241,0.3); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+.hero { text-align: center; padding: 2rem 1rem; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; line-height: 1.1; margin-bottom: 1rem; }
+.hero h1 .gradient { background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p { color: var(--text-dim); font-size: 1.1rem; max-width: 600px; margin: 0 auto; }
+.workspace { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-top: 2rem; }
+@media (min-width: 900px) { .workspace.has-result { grid-template-columns: 1fr 1.2fr; } }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.panel-title { font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+textarea {
+  width: 100%; min-height: 320px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 1rem;
+  color: var(--text);
+  font-family: inherit; font-size: 0.95rem;
+  resize: vertical; line-height: 1.6;
+}
+textarea:focus { outline: none; border-color: var(--accent); }
+.options-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+.field label { display: block; margin-bottom: 0.3rem; color: var(--text-dim); font-size: 0.85rem; }
+.field select, .field input { width: 100%; padding: 0.6rem 0.8rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+.toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+.examples { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
+.example-chip {
+  padding: 0.4rem 0.8rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.example-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+.result-section { margin-bottom: 1.5rem; }
+.result-section h3 { color: var(--accent); margin-bottom: 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+.summary-box {
+  background: var(--surface-2);
+  border-left: 3px solid var(--accent);
+  padding: 1rem;
+  border-radius: 0 8px 8px 0;
+  line-height: 1.7;
+}
+.todo {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 0.6rem;
+  display: flex; gap: 0.8rem;
+  align-items: flex-start;
+}
+.todo input[type="checkbox"] { margin-top: 0.3rem; flex-shrink: 0; width: 18px; height: 18px; cursor: pointer; }
+.todo-content { flex: 1; }
+.todo-title { font-weight: 600; }
+.todo-meta { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.tag {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+.tag.owner { color: var(--accent-2); border-color: var(--accent-2); }
+.tag.deadline { color: var(--warning); border-color: var(--warning); }
+.tag.priority-high { background: rgba(239,68,68,0.15); color: var(--danger); border-color: var(--danger); }
+.tag.priority-med { background: rgba(250,204,21,0.15); color: var(--warning); border-color: var(--warning); }
+.tag.priority-low { background: rgba(34,197,94,0.15); color: var(--success); border-color: var(--success); }
+.todo.done .todo-title { text-decoration: line-through; opacity: 0.6; }
+.decision-item { background: rgba(99,102,241,0.1); border: 1px solid var(--accent); border-radius: 8px; padding: 0.8rem; margin-bottom: 0.6rem; }
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; }
+.modal.open { display: flex; }
+.modal-content { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; width: min(500px, 90vw); }
+.modal-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.modal-close { background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer; }
+.field { margin-bottom: 1rem; }
+.empty { text-align: center; color: var(--text-dim); padding: 3rem 1rem; }
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.5; }
+footer { text-align: center; padding: 2rem 1rem; color: var(--text-dim); font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 3rem; }
+.toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--border); padding: 0.8rem 1.5rem; border-radius: 8px; z-index: 200; display: none; }
+.toast.show { display: block; animation: slideUp 0.3s; }
+@keyframes slideUp { from { opacity: 0; transform: translate(-50%, 20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.mic-btn { padding: 0.6rem 1rem; }
+.mic-btn.recording { background: var(--danger); border-color: var(--danger); color: white; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🎤</div>
+    <span>Voice Actions</span>
+  </div>
+  <div style="display: flex; gap: 0.5rem;">
+    <button class="btn" onclick="openSettings()">⚙ Settings</button>
+    <a class="btn" href="https://github.com/Fikrizz" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Meeting bertele-tele? <span class="gradient">Action items siap.</span></h1>
+    <p>Paste transkrip meeting/voice note. AI extract todo, owner, deadline, dan keputusan penting jadi format yang bisa langsung di-share ke tim.</p>
+  </section>
+
+  <div class="workspace" id="workspace">
+    <div class="panel">
+      <div class="panel-title">📝 Transkrip</div>
+      <textarea id="input" placeholder="Paste transkrip meeting di sini, atau ketik voice note kamu...
+
+Contoh:
+'Tadi diskusi sama Andi soal launch product Q3. Andi handle landing page deadline Jumat. Sari ngurus social media campaign mulai minggu depan. Kita sepakat budget marketing 50jt. Action item buat aku: meeting sama investor hari Senin jam 10.'"></textarea>
+      <div style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem;">
+        <button class="btn mic-btn" id="micBtn" onclick="toggleRecord()" title="Voice input (browser speech recognition)">
+          <span id="micIcon">🎙️</span> <span id="micText">Voice Input</span>
+        </button>
+        <span style="color: var(--text-dim); font-size: 0.85rem;" id="micStatus"></span>
+      </div>
+      <div class="examples">
+        <span style="color: var(--text-dim); font-size: 0.85rem;">Contoh:</span>
+        <span class="example-chip" onclick="loadExample('standup')">Daily Standup</span>
+        <span class="example-chip" onclick="loadExample('planning')">Sprint Planning</span>
+        <span class="example-chip" onclick="loadExample('client')">Client Call</span>
+      </div>
+      <div class="options-row">
+        <div class="field">
+          <label>Jenis Meeting</label>
+          <select id="meetingType">
+            <option value="general" selected>General</option>
+            <option value="standup">Daily Standup</option>
+            <option value="planning">Planning</option>
+            <option value="retro">Retrospective</option>
+            <option value="client">Client Call</option>
+            <option value="1-on-1">1-on-1</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Bahasa Output</label>
+          <select id="outputLang">
+            <option value="id" selected>Indonesia</option>
+            <option value="en">English</option>
+            <option value="match">Match input</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Format</label>
+          <select id="format">
+            <option value="full" selected>Full (summary + actions + decisions)</option>
+            <option value="actions-only">Action items aja</option>
+            <option value="exec">Executive summary</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="extractBtn" onclick="extractActions()">
+          <span id="extractBtnText">⚡ Extract Action Items</span>
+        </button>
+        <button class="btn" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+
+    <div class="panel" id="resultPanel" style="display: none;">
+      <div class="panel-title">✅ Output</div>
+      <div id="resultContent"></div>
+      <div class="toolbar" id="resultActions" style="display: none;">
+        <button class="btn" onclick="copyMarkdown()">📋 Copy Markdown</button>
+        <button class="btn" onclick="copySlack()">💬 Copy Slack</button>
+        <button class="btn" onclick="downloadResult()">💾 Download .md</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="settingsModal">
+  <div class="modal-content">
+    <div class="modal-title">
+      <h2>⚙ Settings</h2>
+      <button class="modal-close" onclick="closeSettings()">×</button>
+    </div>
+    <div class="field">
+      <label>MiMo API Key (optional)</label>
+      <input type="password" id="apiKey" placeholder="kosongin pakai demo gratis">
+      <small style="color: var(--text-dim); font-size: 0.8rem;">Get key: <a href="https://api.xiaomimimo.com" target="_blank" style="color: var(--accent);">api.xiaomimimo.com</a></small>
+    </div>
+    <div class="field">
+      <label>Model</label>
+      <select id="model">
+        <option value="mimo-v2.5-reasoning">MiMo V2.5 Reasoning</option>
+        <option value="mimo-v2.5" selected>MiMo V2.5 (faster)</option>
+      </select>
+    </div>
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  Powered by <strong>Xiaomi MiMo</strong> · <a href="https://100t.xiaomimimo.com" target="_blank" style="color: var(--accent);">MiMo 100T</a> · <a href="https://github.com/Fikrizz" target="_blank" style="color: var(--accent);">@Fikrizz</a>
+</footer>
+
+<script>
+const STORAGE_KEY = 'voice-actions-settings';
+const ENDPOINTS = { mimo: 'https://api.xiaomimimo.com/v1/chat/completions', pollinations: 'https://text.pollinations.ai/openai' };
+
+const EXAMPLES = {
+  standup: `Tim daily standup hari ini.\n\nAndi: Kemarin selesai bug fix di payment module, hari ini lanjut integrate Stripe webhook. Blocker: butuh akses ke Stripe dashboard, tolong @Sari kasih invite.\n\nSari: Kemarin design landing page V2, hari ini handoff ke dev. Note: gambar hero masih nunggu dari marketing.\n\nBudi: Kemarin selesai write API docs, hari ini code review PR-nya Andi. Deadline release minggu depan Jumat 30 Mei.`,
+  planning: `Sprint planning Q3 2026.\n\nGoal sprint: ship feature notification system.\n\nBreakdown:\n- Backend setup (Andi): 5 hari, mulai Senin\n- Frontend integration (Sari): 4 hari, depend on backend\n- QA + bug bash (Budi): 2 hari di akhir sprint\n\nKeputusan: pakai Firebase Cloud Messaging, bukan custom WebSocket. Reasoning: faster ship, sudah ada SDK.\n\nRisk: Andi cuti tgl 5-7 Juni, kemungkinan delay 2 hari. Mitigation: Sari standby buat handle backend kecil.`,
+  client: `Call dengan klien PT Maju Jaya.\n\nKlien minta perubahan scope: tambah modul reporting custom, integrasi sama SAP.\n\nKita estimate effort: 3 minggu tambahan, biaya tambahan 75jt. Klien akan diskusi internal, balikin Jumat depan.\n\nDeadline original tetap: 15 Juli. Kalau scope berubah, deadline mundur ke 5 Agustus.\n\nTOdo aku: kirim formal proposal dengan breakdown biaya by Rabu. Kirim sample SAP integration ke Pak Hendra (CTO klien).`
+};
+function loadExample(key) { document.getElementById('input').value = EXAMPLES[key]; }
+
+function loadSettings() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  document.getElementById('apiKey').value = saved.apiKey || '';
+  document.getElementById('model').value = saved.model || 'mimo-v2.5';
+}
+function saveSettings() {
+  const settings = { apiKey: document.getElementById('apiKey').value.trim(), model: document.getElementById('model').value };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  toast('✓ Saved');
+  closeSettings();
+}
+function getSettings() { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// Voice recognition
+let recognition = null;
+let isRecording = false;
+function toggleRecord() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Browser kamu gak support voice input'); return; }
+  
+  if (isRecording) {
+    recognition.stop();
+    return;
+  }
+  
+  recognition = new SR();
+  recognition.lang = 'id-ID';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  
+  recognition.onstart = () => {
+    isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micText').textContent = 'Stop';
+    document.getElementById('micStatus').textContent = '● Recording...';
+  };
+  recognition.onresult = ev => {
+    let final = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) final += ev.results[i][0].transcript + ' ';
+    }
+    if (final) {
+      const ta = document.getElementById('input');
+      ta.value += (ta.value ? ' ' : '') + final;
+    }
+  };
+  recognition.onerror = ev => {
+    document.getElementById('micStatus').textContent = '✗ ' + ev.error;
+  };
+  recognition.onend = () => {
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micText').textContent = 'Voice Input';
+    document.getElementById('micStatus').textContent = '';
+  };
+  recognition.start();
+}
+
+function buildPrompt(transcript) {
+  const meetingType = document.getElementById('meetingType').value;
+  const outputLang = document.getElementById('outputLang').value;
+  const format = document.getElementById('format').value;
+  
+  const langInstr = outputLang === 'id' ? 'Output dalam Bahasa Indonesia.' :
+                    outputLang === 'en' ? 'Output in English.' :
+                    'Match the input language.';
+  
+  const formatInstr = {
+    full: 'Sertakan summary, action items lengkap, decisions, dan risks/blockers.',
+    'actions-only': 'Hanya output action items. Skip summary dan decisions.',
+    exec: 'Output ringkas: 3-bullet executive summary + max 5 action items prioritas tinggi.'
+  }[format];
+  
+  return `You are a meeting analyst. Extract structured action items from this ${meetingType} meeting transcript.
+
+${langInstr}
+${formatInstr}
+
+Return ONLY valid JSON (no markdown fences):
+{
+  "summary": "2-3 sentence summary of the meeting",
+  "action_items": [
+    {
+      "title": "concise action description",
+      "owner": "person responsible (or 'TBD')",
+      "deadline": "date/timeframe (or 'TBD')",
+      "priority": "high" | "medium" | "low",
+      "context": "1-line why this matters"
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "what was decided",
+      "rationale": "why"
+    }
+  ],
+  "risks_blockers": [
+    "risk or blocker mentioned"
+  ],
+  "follow_ups": [
+    "topics to revisit next meeting"
+  ]
+}
+
+TRANSCRIPT:
+${transcript}`;
+}
+
+async function callAI(prompt) {
+  const settings = getSettings();
+  const messages = [{ role: 'user', content: prompt }];
+  if (settings.apiKey) {
+    try {
+      const res = await fetch(ENDPOINTS.mimo, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${settings.apiKey}` },
+        body: JSON.stringify({ model: settings.model || 'mimo-v2.5', messages, temperature: 0.3, max_tokens: 2000 })
+      });
+      if (res.ok) { const data = await res.json(); return { text: data.choices[0].message.content, source: 'MiMo' }; }
+    } catch (e) { console.warn('MiMo failed:', e); }
+  }
+  try {
+    const res = await fetch(ENDPOINTS.pollinations, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai', messages, temperature: 0.3 })
+    });
+    if (res.ok) { const data = await res.json(); return { text: data.choices[0].message.content, source: 'Pollinations' }; }
+  } catch (e) { console.warn('Pollinations failed:', e); }
+  throw new Error('AI service unavailable.');
+}
+
+let lastResult = null;
+
+async function extractActions() {
+  const text = document.getElementById('input').value.trim();
+  if (text.length < 30) { toast('Transkrip kependekan'); return; }
+  
+  const btn = document.getElementById('extractBtn');
+  const btnText = document.getElementById('extractBtnText');
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> Analyzing...';
+  
+  document.getElementById('workspace').classList.add('has-result');
+  document.getElementById('resultPanel').style.display = 'block';
+  document.getElementById('resultContent').innerHTML = '<div class="empty"><div class="spinner" style="width:32px;height:32px;border-width:3px;"></div><p style="margin-top:1rem;">Extracting action items...</p></div>';
+  document.getElementById('resultActions').style.display = 'none';
+  
+  try {
+    const result = await callAI(buildPrompt(text));
+    let json = result.text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '');
+    const match = json.match(/\{[\s\S]*\}/);
+    if (match) json = match[0];
+    const data = JSON.parse(json);
+    lastResult = data;
+    renderResult(data, result.source);
+    document.getElementById('resultActions').style.display = 'flex';
+  } catch (e) {
+    document.getElementById('resultContent').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>${escapeHtml(e.message)}</p></div>`;
+  } finally {
+    btn.disabled = false;
+    btnText.innerHTML = '⚡ Extract Lagi';
+  }
+}
+
+function renderResult(data, source) {
+  let html = '';
+  
+  if (data.summary) {
+    html += `<div class="result-section">
+      <h3>📝 Summary</h3>
+      <div class="summary-box">${escapeHtml(data.summary)}</div>
+    </div>`;
+  }
+  
+  if (data.action_items && data.action_items.length) {
+    html += `<div class="result-section">
+      <h3>✅ Action Items <span style="color:var(--text-dim);font-weight:normal;">(${data.action_items.length})</span></h3>`;
+    data.action_items.forEach((a, i) => {
+      const prio = (a.priority || 'medium').toLowerCase();
+      html += `<div class="todo" id="todo-${i}">
+        <input type="checkbox" onchange="document.getElementById('todo-${i}').classList.toggle('done', this.checked)">
+        <div class="todo-content">
+          <div class="todo-title">${escapeHtml(a.title)}</div>
+          ${a.context ? `<div style="color:var(--text-dim);font-size:0.85rem;margin-top:0.2rem;">${escapeHtml(a.context)}</div>` : ''}
+          <div class="todo-meta">
+            ${a.owner && a.owner !== 'TBD' ? `<span class="tag owner">👤 ${escapeHtml(a.owner)}</span>` : ''}
+            ${a.deadline && a.deadline !== 'TBD' ? `<span class="tag deadline">📅 ${escapeHtml(a.deadline)}</span>` : ''}
+            <span class="tag priority-${prio === 'high' ? 'high' : prio === 'low' ? 'low' : 'med'}">⚡ ${prio}</span>
+          </div>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  
+  if (data.decisions && data.decisions.length) {
+    html += `<div class="result-section">
+      <h3>💡 Decisions</h3>`;
+    data.decisions.forEach(d => {
+      html += `<div class="decision-item"><strong>${escapeHtml(d.decision)}</strong>${d.rationale ? `<div style="color:var(--text-dim);font-size:0.85rem;margin-top:0.3rem;">${escapeHtml(d.rationale)}</div>` : ''}</div>`;
+    });
+    html += `</div>`;
+  }
+  
+  if (data.risks_blockers && data.risks_blockers.length) {
+    html += `<div class="result-section">
+      <h3>🚧 Risks / Blockers</h3>
+      <ul style="padding-left:1.5rem;">${data.risks_blockers.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+    </div>`;
+  }
+  
+  if (data.follow_ups && data.follow_ups.length) {
+    html += `<div class="result-section">
+      <h3>🔄 Follow-ups</h3>
+      <ul style="padding-left:1.5rem;">${data.follow_ups.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
+    </div>`;
+  }
+  
+  html += `<p style="text-align:center;color:var(--text-dim);font-size:0.85rem;margin-top:1rem;">via ${source}</p>`;
+  document.getElementById('resultContent').innerHTML = html;
+}
+
+function toMarkdown(d) {
+  let md = '';
+  if (d.summary) md += `# Meeting Summary\n\n${d.summary}\n\n`;
+  if (d.action_items?.length) {
+    md += `## Action Items\n\n`;
+    d.action_items.forEach(a => {
+      md += `- [ ] **${a.title}**`;
+      const meta = [];
+      if (a.owner && a.owner !== 'TBD') meta.push(`👤 ${a.owner}`);
+      if (a.deadline && a.deadline !== 'TBD') meta.push(`📅 ${a.deadline}`);
+      if (a.priority) meta.push(`⚡ ${a.priority}`);
+      if (meta.length) md += ` _(${meta.join(' · ')})_`;
+      if (a.context) md += `\n  - ${a.context}`;
+      md += '\n';
+    });
+    md += '\n';
+  }
+  if (d.decisions?.length) {
+    md += `## Decisions\n\n`;
+    d.decisions.forEach(x => md += `- **${x.decision}** — ${x.rationale}\n`);
+    md += '\n';
+  }
+  if (d.risks_blockers?.length) {
+    md += `## Risks / Blockers\n\n${d.risks_blockers.map(r => '- ' + r).join('\n')}\n\n`;
+  }
+  if (d.follow_ups?.length) {
+    md += `## Follow-ups\n\n${d.follow_ups.map(r => '- ' + r).join('\n')}\n`;
+  }
+  return md;
+}
+function toSlack(d) {
+  let s = '';
+  if (d.summary) s += `*📝 Summary*\n${d.summary}\n\n`;
+  if (d.action_items?.length) {
+    s += `*✅ Action Items*\n`;
+    d.action_items.forEach(a => {
+      s += `• ${a.title}`;
+      const meta = [];
+      if (a.owner && a.owner !== 'TBD') meta.push(`👤 ${a.owner}`);
+      if (a.deadline && a.deadline !== 'TBD') meta.push(`📅 ${a.deadline}`);
+      if (meta.length) s += ` _(${meta.join(' · ')})_`;
+      s += '\n';
+    });
+    s += '\n';
+  }
+  if (d.decisions?.length) {
+    s += `*💡 Decisions*\n`;
+    d.decisions.forEach(x => s += `• ${x.decision}\n`);
+  }
+  return s;
+}
+
+function copyMarkdown() { if (lastResult) { navigator.clipboard.writeText(toMarkdown(lastResult)); toast('✓ Markdown copied'); } }
+function copySlack() { if (lastResult) { navigator.clipboard.writeText(toSlack(lastResult)); toast('✓ Slack format copied'); } }
+function downloadResult() {
+  if (!lastResult) return;
+  const blob = new Blob([toMarkdown(lastResult)], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `meeting-actions-${Date.now()}.md`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('resultPanel').style.display = 'none';
+  document.getElementById('workspace').classList.remove('has-result');
+  lastResult = null;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSettings();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') extractActions();
+});
+
+loadSettings();
+</script>
+</body>
+</html>
